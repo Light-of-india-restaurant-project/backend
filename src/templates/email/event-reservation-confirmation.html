@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Event Reservation Confirmed</title>
+    <style>
+      body { font-family: Arial, sans-serif; background: #f7f7f7; color: #1f2937; margin: 0; padding: 24px; }
+      .card { max-width: 640px; margin: 0 auto; background: #ffffff; border: 1px solid #e5e7eb; padding: 24px; }
+      .code { display: inline-block; margin: 12px 0; padding: 10px 14px; background: #111827; color: #f9fafb; letter-spacing: 2px; font-weight: bold; }
+      .meta { margin-top: 16px; line-height: 1.7; }
+      .note { margin-top: 18px; background: #fef3c7; color: #92400e; padding: 12px; border: 1px solid #fcd34d; }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <h2>Event Reservation Confirmed</h2>
+      <p>Dear {{name}},</p>
+      <p>Your reservation for <strong>{{eventTitle}}</strong> is confirmed.</p>
+      <div class="code">{{confirmationCode}}</div>
+      <div class="meta">
+        <div><strong>Date:</strong> {{reservationDate}}</div>
+        <div><strong>Guests:</strong> {{numberOfGuests}}</div>
+        <div><strong>Amount Paid:</strong> {{currency}} {{amountPaid}}</div>
+      </div>
+      <div class="note">
+        Please bring this confirmation email and your reservation code at arrival.
+      </div>
+      <p style="margin-top: 20px;">Thank you,<br />Light of India</p>
+    </div>
+  </body>
+</html>

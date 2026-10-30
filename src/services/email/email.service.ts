@@ -306,6 +306,19 @@ interface BreakfastReservationEmailData {
   reservationId?: string;
 }
 
+interface EventReservationEmailData {
+  name: string;
+  email: string;
+  contactNumber: string;
+  numberOfGuests: number;
+  reservationDate: string;
+  reservationId: string;
+  amountPaid: string;
+  currency: string;
+  confirmationCode: string;
+  eventTitle: string;
+}
+
 // Send confirmation email to customer when reservation request is received
 const sendSimpleReservationReceivedEmail = async (data: SimpleReservationEmailData): Promise<void> => {
   const subject = 'Reservation Request Received - Light of India';
@@ -441,6 +454,42 @@ const sendBreakfastReservationAdminNotification = async (
   });
 };
 
+// ==================== EVENT RESERVATION EMAILS ====================
+
+const sendEventReservationConfirmationEmail = async (data: EventReservationEmailData): Promise<void> => {
+  const subject = `Event Reservation Confirmed - ${data.confirmationCode}`;
+  const message = `Dear ${data.name}, your event reservation is confirmed. Code: ${data.confirmationCode}. Date: ${data.reservationDate}. Please bring this confirmation email with your code.`;
+
+  const pathName = path.join(__dirname, '../../templates/email/event-reservation-confirmation.html');
+  const html = createHTMLToSend(pathName, data);
+
+  await sendEmail({
+    to: data.email,
+    subject,
+    html,
+    text: message,
+  });
+};
+
+const sendEventReservationAdminNotification = async (
+  data: EventReservationEmailData & { createdAt: string; paymentId: string },
+): Promise<void> => {
+  const subject = `🎟️ New Event Reservation - ${data.confirmationCode}`;
+  const message = `New event reservation from ${data.name}. Date: ${data.reservationDate}. Guests: ${data.numberOfGuests}. Code: ${data.confirmationCode}.`;
+  const adminUrl = `${EMAIL_CONFIG.ADMIN_URL || 'http://localhost:5173'}/event-reservations/${data.reservationId}`;
+
+  const pathName = path.join(__dirname, '../../templates/email/event-reservation-admin-notification.html');
+  const html = createHTMLToSend(pathName, { ...data, adminUrl });
+
+  await sendEmail({
+    to: EMAIL_CONFIG.ADMIN_EMAIL,
+    subject,
+    html,
+    text: message,
+    bcc: EMAIL_CONFIG.ADMIN_BCC_EMAIL,
+  });
+};
+
 // ============ CATERING EMAILS ============
 
 interface CateringOrderEmailData {
@@ -560,6 +609,9 @@ const EmailService = {
   sendBreakfastReservationAcceptedEmail,
   sendBreakfastReservationCancelledEmail,
   sendBreakfastReservationAdminNotification,
+  // Event Reservation emails
+  sendEventReservationConfirmationEmail,
+  sendEventReservationAdminNotification,
   // Catering emails
   sendCateringOrderConfirmation,
   sendCateringOrderAdminNotification,

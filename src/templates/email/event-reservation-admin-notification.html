@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>New Event Reservation</title>
+    <style>
+      body { font-family: Arial, sans-serif; background: #f7f7f7; color: #1f2937; margin: 0; padding: 24px; }
+      .card { max-width: 680px; margin: 0 auto; background: #ffffff; border: 1px solid #e5e7eb; padding: 24px; }
+      .grid { margin-top: 12px; line-height: 1.7; }
+      .code { display: inline-block; padding: 8px 12px; background: #111827; color: #f9fafb; letter-spacing: 2px; font-weight: bold; }
+      a { color: #2563eb; text-decoration: none; }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <h2>New Event Reservation</h2>
+      <p>A new paid reservation has been created.</p>
+      <div class="grid">
+        <div><strong>Customer:</strong> {{name}} ({{email}})</div>
+        <div><strong>Phone:</strong> {{contactNumber}}</div>
+        <div><strong>Date:</strong> {{reservationDate}}</div>
+        <div><strong>Guests:</strong> {{numberOfGuests}}</div>
+        <div><strong>Amount:</strong> {{currency}} {{amountPaid}}</div>
+        <div><strong>Confirmation Code:</strong> <span class="code">{{confirmationCode}}</span></div>
+        <div><strong>Payment ID:</strong> {{paymentId}}</div>
+        <div><strong>Created:</strong> {{createdAt}}</div>
+      </div>
+      <p style="margin-top: 16px;">
+        Open in admin: <a href="{{adminUrl}}">{{adminUrl}}</a>
+      </p>
+    </div>
+  </body>
+</html>

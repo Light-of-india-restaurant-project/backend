@@ -1,0 +1,43 @@
+import { z } from 'zod';
+
+const dayOfWeekEnum = z.enum(['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']);
+
+const settingsUpdateSchema = z.object({
+  titleEn: z.string().trim().min(1).max(200).optional(),
+  titleNl: z.string().trim().min(1).max(200).optional(),
+  subtitleEn: z.string().trim().min(1).max(200).optional(),
+  subtitleNl: z.string().trim().min(1).max(200).optional(),
+  descriptionEn: z.string().trim().min(1).max(3000).optional(),
+  descriptionNl: z.string().trim().min(1).max(3000).optional(),
+  timeEn: z.string().trim().min(1).max(120).optional(),
+  timeNl: z.string().trim().min(1).max(120).optional(),
+  locationEn: z.string().trim().min(1).max(220).optional(),
+  locationNl: z.string().trim().min(1).max(220).optional(),
+  host: z.string().trim().min(1).max(120).optional(),
+  contactPhonePrimary: z.string().trim().min(6).max(30).optional(),
+  contactPhoneSecondary: z.string().trim().min(6).max(30).optional(),
+  contactEmail: z.string().trim().email().optional(),
+  pricePerPerson: z.number().min(0.01).max(10000).optional(),
+  currency: z.string().trim().min(3).max(8).optional(),
+  eventDay: dayOfWeekEnum.optional(),
+  maxAdvanceDays: z.number().int().min(1).max(365).optional(),
+  minGuestsPerReservation: z.number().int().min(1).max(20).optional(),
+  maxGuestsPerReservation: z.number().int().min(1).max(100).optional(),
+  skippedDates: z.array(z.string().or(z.date())).optional(),
+  openDates: z.array(z.string().or(z.date())).optional(),
+  restaurantClosedDates: z
+    .array(
+      z.object({
+        date: z.string().or(z.date()),
+        reason: z.string().trim().min(1).max(300),
+      }),
+    )
+    .optional(),
+  isActive: z.boolean().optional(),
+});
+
+const EventSettingsValidator = {
+  settingsUpdateSchema,
+};
+
+export default EventSettingsValidator;

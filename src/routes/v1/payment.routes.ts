@@ -1,10 +1,12 @@
 import { Router } from 'express';
 
 import PaymentController from '../../controllers/payment/payment.controller';
+import { EventPaymentController } from '../../controllers/payment/event-payment.controller';
 import { authenticationMiddleware } from '../../middleware/auth.middleware';
 import { validateRequestBody } from '../../middleware/validation.middleware';
 import OrderValidator from '../../validators/order.validator';
 import CateringValidator from '../../validators/catering.validator';
+import EventReservationValidator from '../../validators/event-reservation.validator';
 
 const paymentRouter = Router();
 
@@ -33,5 +35,17 @@ paymentRouter.post(
 
 // Get catering payment status
 paymentRouter.get('/catering/:paymentId/status', PaymentController.getCateringPaymentStatus);
+
+// ==================== Event Reservation Payment Routes ====================
+
+paymentRouter.post(
+  '/events/initiate',
+  validateRequestBody(EventReservationValidator.initiatePaymentSchema),
+  EventPaymentController.initiateEventPayment,
+);
+
+paymentRouter.post('/events/webhook', EventPaymentController.handleEventWebhook);
+
+paymentRouter.get('/events/:paymentId/status', EventPaymentController.getEventPaymentStatus);
 
 export default paymentRouter;

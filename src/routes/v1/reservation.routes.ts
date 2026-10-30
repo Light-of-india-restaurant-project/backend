@@ -8,6 +8,8 @@ import { FloorController } from '../../controllers/reservation/floor.controller'
 import { RowController } from '../../controllers/reservation/row.controller';
 import { RestaurantSettingsController } from '../../controllers/reservation/restaurant-settings.controller';
 import { BreakfastSettingsController } from '../../controllers/reservation/breakfast-settings.controller';
+import { EventReservationController } from '../../controllers/reservation/event-reservation.controller';
+import { EventSettingsController } from '../../controllers/reservation/event-settings.controller';
 import { adminAuthMiddleware, authenticationMiddleware } from '../../middleware/auth.middleware';
 import noCaptchaFormGuardMiddleware from '../../middleware/no-captcha-form-guard.middleware';
 import reservationSpamGuardMiddleware from '../../middleware/reservation-spam-guard.middleware';
@@ -16,6 +18,8 @@ import CommonValidator from '../../validators/common.validators';
 import ReservationValidator from '../../validators/reservation.validator';
 import RestaurantSettingsValidator from '../../validators/restaurant-settings.validator';
 import BreakfastSettingsValidator from '../../validators/breakfast-settings.validator';
+import EventSettingsValidator from '../../validators/event-settings.validator';
+import EventReservationValidator from '../../validators/event-reservation.validator';
 
 const reservationRouter = Router();
 
@@ -47,6 +51,12 @@ reservationRouter.get('/settings', RestaurantSettingsController.get);
 
 // Get breakfast settings (public)
 reservationRouter.get('/breakfast-settings', BreakfastSettingsController.get);
+
+// Get event settings (public)
+reservationRouter.get('/events/settings', EventReservationController.getPublicSettings);
+
+// Get event open dates (public)
+reservationRouter.get('/events/open-dates', EventReservationController.getOpenDates);
 
 // ==================== User Routes (Authenticated) ====================
 
@@ -242,6 +252,25 @@ reservationRouter.delete(
 // Get all breakfast reservations (admin)
 reservationRouter.get('/admin/breakfast', adminAuthMiddleware, BreakfastReservationController.getAll);
 
+// ==================== Event Reservation - Admin Routes ====================
+
+reservationRouter.get('/admin/events', adminAuthMiddleware, EventReservationController.getAll);
+
+reservationRouter.get(
+  '/admin/events/:id',
+  adminAuthMiddleware,
+  validateRequestParams(CommonValidator.paramsValidationSchema),
+  EventReservationController.getById,
+);
+
+reservationRouter.post(
+  '/admin/events/:id/cancel',
+  adminAuthMiddleware,
+  validateRequestParams(CommonValidator.paramsValidationSchema),
+  validateRequestBody(EventReservationValidator.cancelSchema),
+  EventReservationController.cancel,
+);
+
 // Get breakfast reservation by ID (admin)
 reservationRouter.get(
   '/admin/breakfast/:id',
@@ -297,6 +326,17 @@ reservationRouter.patch(
   adminAuthMiddleware,
   validateRequestBody(BreakfastSettingsValidator.restaurantClosedDatesUpdateSchema),
   BreakfastSettingsController.updateRestaurantClosedDates,
+);
+
+// ==================== Admin - Event Settings Routes ====================
+
+reservationRouter.get('/admin/event-settings', adminAuthMiddleware, EventSettingsController.get);
+
+reservationRouter.patch(
+  '/admin/event-settings',
+  adminAuthMiddleware,
+  validateRequestBody(EventSettingsValidator.settingsUpdateSchema),
+  EventSettingsController.update,
 );
 
 // Update all settings
