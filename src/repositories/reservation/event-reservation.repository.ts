@@ -5,6 +5,7 @@ import type { RepositoryOptions } from '../repository.types';
 
 interface EventReservationQueryOptions extends RepositoryOptions {
   status?: EventReservationStatus | EventReservationStatus[];
+  eventKey?: 'primary' | 'secondary';
   startDate?: Date;
   endDate?: Date;
   search?: string;
@@ -12,6 +13,54 @@ interface EventReservationQueryOptions extends RepositoryOptions {
   limit?: number;
   sort?: Record<string, 1 | -1>;
 }
+
+const buildFilter = (options?: EventReservationQueryOptions): Record<string, unknown> => {
+  const filter: Record<string, unknown> = {};
+
+  if (options?.status) {
+    filter.status = Array.isArray(options.status) ? { $in: options.status } : options.status;
+  }
+
+  if (options?.startDate || options?.endDate) {
+    filter.reservationDate = {};
+    const reservationDateFilter = filter.reservationDate as Record<string, Date>;
+    if (options?.startDate) {
+      reservationDateFilter.$gte = options.startDate;
+    }
+    if (options?.endDate) {
+      reservationDateFilter.$lte = options.endDate;
+    }
+  }
+
+  const andClauses: Array<Record<string, unknown>> = [];
+
+  if (options?.eventKey === 'primary') {
+    andClauses.push({
+      $or: [{ eventKey: 'primary' }, { eventKey: { $exists: false } }],
+    });
+  } else if (options?.eventKey === 'secondary') {
+    andClauses.push({ eventKey: 'secondary' });
+  }
+
+  if (options?.search) {
+    const searchRegex = new RegExp(options.search, 'i');
+    andClauses.push({
+      $or: [
+        { name: searchRegex },
+        { email: searchRegex },
+        { contactNumber: searchRegex },
+        { confirmationCode: searchRegex },
+        { paymentId: searchRegex },
+      ],
+    });
+  }
+
+  if (andClauses.length > 0) {
+    filter.$and = andClauses;
+  }
+
+  return filter;
+};
 
 const create = async ({
   data,
@@ -60,33 +109,7 @@ const getByConfirmationCode = async ({
 };
 
 const getAll = async ({ options }: { options?: EventReservationQueryOptions } = {}): Promise<IEventReservation[]> => {
-  const filter: Record<string, unknown> = {};
-
-  if (options?.status) {
-    filter.status = Array.isArray(options.status) ? { $in: options.status } : options.status;
-  }
-
-  if (options?.startDate || options?.endDate) {
-    filter.reservationDate = {};
-    const reservationDateFilter = filter.reservationDate as Record<string, Date>;
-    if (options?.startDate) {
-      reservationDateFilter.$gte = options.startDate;
-    }
-    if (options?.endDate) {
-      reservationDateFilter.$lte = options.endDate;
-    }
-  }
-
-  if (options?.search) {
-    const searchRegex = new RegExp(options.search, 'i');
-    filter.$or = [
-      { name: searchRegex },
-      { email: searchRegex },
-      { contactNumber: searchRegex },
-      { confirmationCode: searchRegex },
-      { paymentId: searchRegex },
-    ];
-  }
+  const filter = buildFilter(options);
 
   let query = EventReservationModel.find(filter, undefined, { session: options?.session }).sort(
     options?.sort || { reservationDate: 1, createdAt: -1 },
@@ -103,33 +126,7 @@ const getAll = async ({ options }: { options?: EventReservationQueryOptions } = 
 };
 
 const count = async ({ options }: { options?: EventReservationQueryOptions } = {}): Promise<number> => {
-  const filter: Record<string, unknown> = {};
-
-  if (options?.status) {
-    filter.status = Array.isArray(options.status) ? { $in: options.status } : options.status;
-  }
-
-  if (options?.startDate || options?.endDate) {
-    filter.reservationDate = {};
-    const reservationDateFilter = filter.reservationDate as Record<string, Date>;
-    if (options?.startDate) {
-      reservationDateFilter.$gte = options.startDate;
-    }
-    if (options?.endDate) {
-      reservationDateFilter.$lte = options.endDate;
-    }
-  }
-
-  if (options?.search) {
-    const searchRegex = new RegExp(options.search, 'i');
-    filter.$or = [
-      { name: searchRegex },
-      { email: searchRegex },
-      { contactNumber: searchRegex },
-      { confirmationCode: searchRegex },
-      { paymentId: searchRegex },
-    ];
-  }
+  const filter = buildFilter(options);
 
   return EventReservationModel.countDocuments(filter, { session: options?.session });
 };

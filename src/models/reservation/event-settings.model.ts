@@ -10,6 +10,25 @@ export interface IEventSettings extends Document {
   subtitleNl: string;
   descriptionEn: string;
   descriptionNl: string;
+  secondaryEventEnabled: boolean;
+  secondaryTitleEn: string;
+  secondaryTitleNl: string;
+  secondarySubtitleEn: string;
+  secondarySubtitleNl: string;
+  secondaryDescriptionEn: string;
+  secondaryDescriptionNl: string;
+  secondaryDateLabelEn: string;
+  secondaryDateLabelNl: string;
+  secondaryTimeEn: string;
+  secondaryTimeNl: string;
+  secondaryLocationEn: string;
+  secondaryLocationNl: string;
+  secondaryHost: string;
+  secondaryContactPhonePrimary: string;
+  secondaryContactPhoneSecondary: string;
+  secondaryContactEmail: string;
+  secondaryPricePerPerson: number;
+  secondaryCurrency: string;
   timeEn: string;
   timeNl: string;
   locationEn: string;
@@ -56,6 +75,31 @@ const eventSettingsSchema = new Schema<IEventSettings>(
     subtitleNl: { type: String, required: true, trim: true, maxlength: 200 },
     descriptionEn: { type: String, required: true, trim: true, maxlength: 3000 },
     descriptionNl: { type: String, required: true, trim: true, maxlength: 3000 },
+    secondaryEventEnabled: { type: Boolean, required: true, default: false },
+    secondaryTitleEn: { type: String, trim: true, maxlength: 200, default: '' },
+    secondaryTitleNl: { type: String, trim: true, maxlength: 200, default: '' },
+    secondarySubtitleEn: { type: String, trim: true, maxlength: 200, default: '' },
+    secondarySubtitleNl: { type: String, trim: true, maxlength: 200, default: '' },
+    secondaryDescriptionEn: { type: String, trim: true, maxlength: 3000, default: '' },
+    secondaryDescriptionNl: { type: String, trim: true, maxlength: 3000, default: '' },
+    secondaryDateLabelEn: { type: String, trim: true, maxlength: 120, default: '' },
+    secondaryDateLabelNl: { type: String, trim: true, maxlength: 120, default: '' },
+    secondaryTimeEn: { type: String, trim: true, maxlength: 120, default: '' },
+    secondaryTimeNl: { type: String, trim: true, maxlength: 120, default: '' },
+    secondaryLocationEn: { type: String, trim: true, maxlength: 220, default: '' },
+    secondaryLocationNl: { type: String, trim: true, maxlength: 220, default: '' },
+    secondaryHost: { type: String, trim: true, maxlength: 120, default: '' },
+    secondaryContactPhonePrimary: { type: String, trim: true, maxlength: 30, default: '' },
+    secondaryContactPhoneSecondary: { type: String, trim: true, maxlength: 30, default: '' },
+    secondaryContactEmail: {
+      type: String,
+      trim: true,
+      lowercase: true,
+      default: '',
+      match: [/^$|^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Invalid email format'],
+    },
+    secondaryPricePerPerson: { type: Number, min: 0.01, max: 10000, default: 32.5 },
+    secondaryCurrency: { type: String, trim: true, default: 'EUR', uppercase: true, maxlength: 8 },
     timeEn: { type: String, required: true, trim: true, maxlength: 120 },
     timeNl: { type: String, required: true, trim: true, maxlength: 120 },
     locationEn: { type: String, required: true, trim: true, maxlength: 220 },

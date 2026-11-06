@@ -32,10 +32,11 @@ const getPublicSettings = async (_req: Request, res: Response, next: NextFunctio
 
 const getAll = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
-    const { status, startDate, endDate, skip, limit, search } = req.query;
+    const { status, eventKey, startDate, endDate, skip, limit, search } = req.query;
 
     const result = await EventReservationService.getAll({
       status: status as EventReservationStatus | undefined,
+      eventKey: eventKey as 'primary' | 'secondary' | undefined,
       startDate: startDate ? new Date(startDate as string) : undefined,
       endDate: endDate ? new Date(endDate as string) : undefined,
       skip: skip ? parseInt(skip as string, 10) : undefined,

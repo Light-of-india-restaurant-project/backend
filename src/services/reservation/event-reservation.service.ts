@@ -17,10 +17,13 @@ interface InitiateEventPaymentPayload {
   contactNumber: string;
   numberOfGuests: number;
   reservationDate: string;
+  selectedEventKey?: 'primary' | 'secondary';
 }
 
 interface EventPaymentMetadata {
   type: 'event_reservation';
+  selectedEventKey: 'primary' | 'secondary';
+  eventTitle: string;
   name: string;
   email: string;
   contactNumber: string;
@@ -89,6 +92,8 @@ const parsePaymentMetadata = (metadata: unknown): EventPaymentMetadata | null =>
 
   return {
     type: 'event_reservation',
+    selectedEventKey: obj.selectedEventKey === 'secondary' ? 'secondary' : 'primary',
+    eventTitle: String(obj.eventTitle || 'Featured Event'),
     name: String(obj.name || ''),
     email: String(obj.email || ''),
     contactNumber: String(obj.contactNumber || ''),
@@ -163,22 +168,33 @@ const initiatePayment = async ({
     throw createError(400, `Maximum ${settings.maxGuestsPerReservation} guests allowed per reservation`);
   }
 
-  const amountPaid = Number((settings.pricePerPerson * payload.numberOfGuests).toFixed(2));
+  const selectedEventKey = payload.selectedEventKey === 'secondary' ? 'secondary' : 'primary';
+  const eventTitle =
+    selectedEventKey === 'secondary'
+      ? settings.secondaryTitleEn || settings.titleEn
+      : settings.titleEn;
+  const selectedPricePerPerson =
+    selectedEventKey === 'secondary' ? settings.secondaryPricePerPerson || settings.pricePerPerson : settings.pricePerPerson;
+  const selectedCurrency = selectedEventKey === 'secondary' ? settings.secondaryCurrency || settings.currency : settings.currency;
+  const amountPaid = Number((selectedPricePerPerson * payload.numberOfGuests).toFixed(2));
+
   const metadata: EventPaymentMetadata = {
     type: 'event_reservation',
+    selectedEventKey,
+    eventTitle,
     name: payload.name.trim(),
     email: payload.email.trim().toLowerCase(),
     contactNumber: payload.contactNumber.trim(),
     numberOfGuests: payload.numberOfGuests,
     reservationDate: payload.reservationDate,
     amountPaid,
-    currency: settings.currency,
-    pricePerPerson: settings.pricePerPerson,
+    currency: selectedCurrency,
+    pricePerPerson: selectedPricePerPerson,
   };
 
   const payment = await getMollieClient().payments.create({
     amount: {
-      currency: settings.currency,
+      currency: selectedCurrency,
       value: amountPaid.toFixed(2),
     },
     description: `Light of India - Event Reservation (${payload.numberOfGuests} guests)`,
@@ -238,6 +254,8 @@ const createReservationFromPaidPayment = async (paymentId: string): Promise<IEve
 
   const reservation = await EventReservationRepository.create({
     data: {
+      eventKey: metadata.selectedEventKey,
+      eventTitle: metadata.eventTitle,
       name: metadata.name,
       email: metadata.email,
       contactNumber: metadata.contactNumber,
@@ -266,7 +284,7 @@ const createReservationFromPaidPayment = async (paymentId: string): Promise<IEve
     amountPaid: reservation.amountPaid.toFixed(2),
     currency: reservation.currency,
     confirmationCode: reservation.confirmationCode,
-    eventTitle: settings.titleEn,
+    eventTitle: metadata.eventTitle || settings.titleEn,
   };
 
   EmailService.sendEventReservationConfirmationEmail(emailPayload).catch((error) => {
@@ -329,6 +347,7 @@ const getPaymentStatus = async (
 
 const getAll = async ({
   status,
+  eventKey,
   startDate,
   endDate,
   skip,
@@ -336,6 +355,7 @@ const getAll = async ({
   search,
 }: {
   status?: EventReservationStatus;
+  eventKey?: 'primary' | 'secondary';
   startDate?: Date;
   endDate?: Date;
   skip?: number;
@@ -343,8 +363,8 @@ const getAll = async ({
   search?: string;
 }): Promise<{ reservations: IEventReservation[]; total: number }> => {
   const [reservations, total] = await Promise.all([
-    EventReservationRepository.getAll({ options: { status, startDate, endDate, skip, limit, search } }),
-    EventReservationRepository.count({ options: { status, startDate, endDate, search } }),
+    EventReservationRepository.getAll({ options: { status, eventKey, startDate, endDate, skip, limit, search } }),
+    EventReservationRepository.count({ options: { status, eventKey, startDate, endDate, search } }),
   ]);
 
   return { reservations, total };
@@ -392,6 +412,25 @@ const getPublicSettings = async (): Promise<IEventReservation['constructor'] | R
     subtitleNl: settings.subtitleNl,
     descriptionEn: settings.descriptionEn,
     descriptionNl: settings.descriptionNl,
+    secondaryEventEnabled: settings.secondaryEventEnabled,
+    secondaryTitleEn: settings.secondaryTitleEn,
+    secondaryTitleNl: settings.secondaryTitleNl,
+    secondarySubtitleEn: settings.secondarySubtitleEn,
+    secondarySubtitleNl: settings.secondarySubtitleNl,
+    secondaryDescriptionEn: settings.secondaryDescriptionEn,
+    secondaryDescriptionNl: settings.secondaryDescriptionNl,
+    secondaryDateLabelEn: settings.secondaryDateLabelEn,
+    secondaryDateLabelNl: settings.secondaryDateLabelNl,
+    secondaryTimeEn: settings.secondaryTimeEn,
+    secondaryTimeNl: settings.secondaryTimeNl,
+    secondaryLocationEn: settings.secondaryLocationEn,
+    secondaryLocationNl: settings.secondaryLocationNl,
+    secondaryHost: settings.secondaryHost,
+    secondaryContactPhonePrimary: settings.secondaryContactPhonePrimary,
+    secondaryContactPhoneSecondary: settings.secondaryContactPhoneSecondary,
+    secondaryContactEmail: settings.secondaryContactEmail,
+    secondaryPricePerPerson: settings.secondaryPricePerPerson,
+    secondaryCurrency: settings.secondaryCurrency,
     timeEn: settings.timeEn,
     timeNl: settings.timeNl,
     locationEn: settings.locationEn,

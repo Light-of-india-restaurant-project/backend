@@ -4,8 +4,12 @@ import type { Document } from 'mongoose';
 
 export const EVENT_RESERVATION_STATUS = ['confirmed', 'cancelled'] as const;
 export type EventReservationStatus = (typeof EVENT_RESERVATION_STATUS)[number];
+export const EVENT_KEYS = ['primary', 'secondary'] as const;
+export type EventKey = (typeof EVENT_KEYS)[number];
 
 export interface IEventReservation extends Document {
+  eventKey: EventKey;
+  eventTitle: string;
   name: string;
   email: string;
   contactNumber: string;
@@ -26,6 +30,8 @@ export interface IEventReservation extends Document {
 
 const eventReservationSchema = new Schema<IEventReservation>(
   {
+    eventKey: { type: String, enum: EVENT_KEYS, required: true, default: 'primary' },
+    eventTitle: { type: String, required: true, trim: true, maxlength: 200, default: 'Featured Event' },
     name: { type: String, required: true, trim: true, minlength: 2, maxlength: 100 },
     email: {
       type: String,
@@ -56,6 +62,7 @@ const eventReservationSchema = new Schema<IEventReservation>(
 
 eventReservationSchema.index({ reservationDate: 1 });
 eventReservationSchema.index({ status: 1 });
+eventReservationSchema.index({ eventKey: 1 });
 eventReservationSchema.index({ email: 1 });
 eventReservationSchema.index({ createdAt: -1 });
 

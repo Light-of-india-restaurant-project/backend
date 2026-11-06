@@ -14,6 +14,7 @@ const initiatePaymentSchema = z.object({
     .min(1, 'At least 1 guest required')
     .max(100, 'Maximum 100 guests allowed'),
   reservationDate: z.string().refine((value) => !Number.isNaN(Date.parse(value)), 'Invalid reservation date'),
+  selectedEventKey: z.enum(['primary', 'secondary']).optional(),
 });
 
 const cancelSchema = z.object({
