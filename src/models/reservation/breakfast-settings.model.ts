@@ -9,6 +9,16 @@ export interface IBreakfastSettings extends Document {
   closedDates: Date[];
   openDates: Date[];
   restaurantClosedDates: IRestaurantClosedDate[];
+  isActive: boolean;
+  paymentMode: 'online' | 'offline' | 'hybrid';
+  pricePerPerson: number;
+  currency: string;
+  offerTitleEn: string;
+  offerTitleNl: string;
+  offerSubtitleEn: string;
+  offerSubtitleNl: string;
+  highlightItemsEn: string[];
+  highlightItemsNl: string[];
   reservationDuration: number;
   slotInterval: number;
   maxAdvanceDays: number;
@@ -90,6 +100,62 @@ const breakfastSettingsSchema = new Schema<IBreakfastSettings>(
     restaurantClosedDates: {
       type: [restaurantClosedDateSchema],
       default: [],
+    },
+    isActive: {
+      type: Boolean,
+      default: true,
+    },
+    paymentMode: {
+      type: String,
+      enum: ['online', 'offline', 'hybrid'],
+      default: 'online',
+      required: true,
+    },
+    pricePerPerson: {
+      type: Number,
+      required: true,
+      default: 14.95,
+      min: 0,
+    },
+    currency: {
+      type: String,
+      required: true,
+      trim: true,
+      uppercase: true,
+      default: 'EUR',
+      maxlength: 8,
+    },
+    offerTitleEn: {
+      type: String,
+      trim: true,
+      default: 'Desi Vegetarian Breakfast Lunch Brunch Unlimited',
+      maxlength: 200,
+    },
+    offerTitleNl: {
+      type: String,
+      trim: true,
+      default: 'Desi Vegetarische Ontbijt Lunch Brunch Onbeperkt',
+      maxlength: 200,
+    },
+    offerSubtitleEn: {
+      type: String,
+      trim: true,
+      default: 'This is the new update for Light of India for Nashta/Brunch',
+      maxlength: 300,
+    },
+    offerSubtitleNl: {
+      type: String,
+      trim: true,
+      default: 'Dit is de nieuwe update voor Light of India voor Nashta/Brunch',
+      maxlength: 300,
+    },
+    highlightItemsEn: {
+      type: [String],
+      default: ['Halwa Puri', 'Cholay Bhature', 'Zera Rice', 'Bombay Potatoes', 'Pulao Rice', 'Dal Tadka'],
+    },
+    highlightItemsNl: {
+      type: [String],
+      default: ['Halwa Puri', 'Cholay Bhature', 'Zera Rijst', 'Bombay Aardappelen', 'Pulao Rijst', 'Dal Tadka'],
     },
     reservationDuration: {
       type: Number,

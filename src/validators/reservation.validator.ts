@@ -294,6 +294,23 @@ const breakfastReservationEmailQuerySchema = z.object({
   email: z.string().trim().email('Invalid email address').toLowerCase(),
 });
 
+const breakfastPaymentInitiateSchema = z.object({
+  name: z.string().trim().min(2, 'Name must be at least 2 characters').max(100, 'Name cannot exceed 100 characters'),
+  email: z.string().trim().email('Invalid email address').toLowerCase(),
+  contactNumber: z
+    .string()
+    .trim()
+    .min(8, 'Contact number must be at least 8 characters')
+    .max(20, 'Contact number cannot exceed 20 characters'),
+  numberOfGuests: z
+    .number()
+    .int()
+    .min(1, 'At least 1 guest required')
+    .max(50, 'Maximum 50 guests allowed'),
+  reservationDate: z.string().refine((val) => !isNaN(Date.parse(val)), 'Invalid date format'),
+  selectedPaymentMode: z.enum(['online']).optional(),
+});
+
 const ReservationValidator = {
   floorCreateSchema,
   floorUpdateSchema,
@@ -315,6 +332,7 @@ const ReservationValidator = {
   breakfastReservationCreateSchema,
   breakfastReservationCancelSchema,
   breakfastReservationEmailQuerySchema,
+  breakfastPaymentInitiateSchema,
 };
 
 export default ReservationValidator;

@@ -57,6 +57,26 @@ const getById = async ({
   return BreakfastReservationModel.findById(id, undefined, { session: options?.session });
 };
 
+const getByPaymentId = async ({
+  paymentId,
+  options,
+}: {
+  paymentId: string;
+  options?: RepositoryOptions;
+}): Promise<IBreakfastReservation | null> => {
+  return BreakfastReservationModel.findOne({ paymentId }, undefined, { session: options?.session });
+};
+
+const getByConfirmationCode = async ({
+  confirmationCode,
+  options,
+}: {
+  confirmationCode: string;
+  options?: RepositoryOptions;
+}): Promise<IBreakfastReservation | null> => {
+  return BreakfastReservationModel.findOne({ confirmationCode }, undefined, { session: options?.session });
+};
+
 const getAll = async ({ options }: { options?: BreakfastReservationQueryOptions } = {}): Promise<IBreakfastReservation[]> => {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const filter: any = {};
@@ -131,6 +151,8 @@ export const BreakfastReservationRepository = {
   update,
   remove,
   getById,
+  getByPaymentId,
+  getByConfirmationCode,
   getAll,
   count,
 };
