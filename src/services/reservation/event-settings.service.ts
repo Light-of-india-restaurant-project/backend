@@ -5,7 +5,7 @@ import type { IEventSettings } from '../../models/reservation/event-settings.mod
 import type { IRestaurantClosedDate } from '../../models/reservation/restaurant-settings.model';
 
 const normalizeDateKey = (date: Date | string): string => {
-  return toDateKey(new Date(date));
+  return toDateKey(date);
 };
 
 const normalizeDateArray = (dates: Array<Date | string> | undefined): Date[] | undefined => {

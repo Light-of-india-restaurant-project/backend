@@ -1,4 +1,5 @@
 import { RestaurantSettingsRepository } from '../../repositories/reservation/restaurant-settings.repository';
+import { toDateKey } from './date-availability.util';
 
 import type {
   IRestaurantSettings,
@@ -64,13 +65,7 @@ const updateClosedDates = async ({
 }): Promise<IRestaurantSettings> => {
   const payload: Partial<IRestaurantSettings> = {};
 
-  const normalizeDateKey = (date: Date | string): string => {
-    const parsedDate = new Date(date);
-    const year = parsedDate.getFullYear();
-    const month = String(parsedDate.getMonth() + 1).padStart(2, '0');
-    const day = String(parsedDate.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  };
+  const normalizeDateKey = toDateKey;
 
   const normalizedClosedDates = closedDates
     ? Array.from(new Set(closedDates.map(normalizeDateKey))).map((dateKey) => new Date(`${dateKey}T12:00:00`))
@@ -101,13 +96,7 @@ const updateRestaurantClosedDates = async ({
 }: {
   restaurantClosedDates: Array<{ date: Date | string; reason: string }>;
 }): Promise<IRestaurantSettings> => {
-  const normalizeDateKey = (date: Date | string): string => {
-    const parsedDate = new Date(date);
-    const year = parsedDate.getFullYear();
-    const month = String(parsedDate.getMonth() + 1).padStart(2, '0');
-    const day = String(parsedDate.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  };
+  const normalizeDateKey = toDateKey;
 
   const deduplicatedByDate = new Map<string, IRestaurantClosedDate>();
 
@@ -149,13 +138,7 @@ const updateOrderSettings = async ({
   orderClosedDates?: Array<{ date: Date | string; reason: string; mode: OrderClosureMode }>;
   orderWeeklyClosures?: Array<{ day: DayOfWeek; mode: OrderClosureMode }>;
 }): Promise<IRestaurantSettings> => {
-  const normalizeDateKey = (date: Date | string): string => {
-    const parsedDate = new Date(date);
-    const year = parsedDate.getFullYear();
-    const month = String(parsedDate.getMonth() + 1).padStart(2, '0');
-    const day = String(parsedDate.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  };
+  const normalizeDateKey = toDateKey;
 
   const payload: Partial<IRestaurantSettings> = {};
   if (deliveryEnabled !== undefined) payload.deliveryEnabled = deliveryEnabled;

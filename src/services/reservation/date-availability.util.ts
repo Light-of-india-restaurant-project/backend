@@ -49,6 +49,10 @@ const getDayOfWeek = (date: Date): DayOfWeek => {
 };
 
 const toDateKey = (date: Date | string): string => {
+  // `new Date('YYYY-MM-DD')` is parsed as UTC midnight and can shift a day in the server's timezone.
+  if (typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    return date;
+  }
   const parsedDate = new Date(date);
   const year = parsedDate.getFullYear();
   const month = String(parsedDate.getMonth() + 1).padStart(2, '0');
