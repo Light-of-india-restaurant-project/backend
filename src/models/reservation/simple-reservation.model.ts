@@ -5,6 +5,8 @@ import type { Document } from 'mongoose';
 // Reservation Status
 export const SIMPLE_RESERVATION_STATUS = ['pending', 'accepted', 'rejected', 'cancelled'] as const;
 export type SimpleReservationStatus = (typeof SIMPLE_RESERVATION_STATUS)[number];
+export const SIMPLE_RESERVATION_TYPES = ['regular', 'christmas'] as const;
+export type SimpleReservationType = (typeof SIMPLE_RESERVATION_TYPES)[number];
 
 // Simple Reservation Interface
 export interface ISimpleReservation extends Document {
@@ -14,6 +16,7 @@ export interface ISimpleReservation extends Document {
   numberOfGuests: number;
   reservationDate: Date;
   reservationTime: string;
+  reservationType: SimpleReservationType;
   status: SimpleReservationStatus;
   rejectionReason?: string;
   cancellationReason?: string;
@@ -60,6 +63,11 @@ const simpleReservationSchema = new Schema<ISimpleReservation>(
       type: String,
       required: true,
       match: /^([01]\d|2[0-3]):([0-5]\d)$/,
+    },
+    reservationType: {
+      type: String,
+      enum: SIMPLE_RESERVATION_TYPES,
+      default: 'regular',
     },
     status: {
       type: String,

@@ -294,6 +294,7 @@ interface SimpleReservationEmailData {
   numberOfGuests: number;
   reservationDate: string;
   reservationTime: string;
+  reservationType?: 'regular' | 'christmas';
   reservationId?: string;
 }
 
@@ -337,11 +338,19 @@ const sendSimpleReservationReceivedEmail = async (data: SimpleReservationEmailDa
 
 // Send email to customer when reservation is accepted
 const sendSimpleReservationAcceptedEmail = async (data: SimpleReservationEmailData): Promise<void> => {
-  const subject = '✅ Reservation Confirmed - Light of India';
-  const message = `Dear ${data.name}, great news! Your reservation for ${data.reservationDate} has been confirmed. We look forward to seeing you!`;
+  const isChristmasReservation = data.reservationType === 'christmas';
+  const subject = isChristmasReservation
+    ? '✅ Christmas Dinner Reservation Confirmed - Light of India'
+    : '✅ Reservation Confirmed - Light of India';
+  const message = isChristmasReservation
+    ? `Dear ${data.name}, your reservation is confirmed. You will be expected at ${data.reservationTime} on ${data.reservationDate} for CHRISTMAS DINNER.`
+    : `Dear ${data.name}, great news! Your reservation for ${data.reservationDate} has been confirmed. We look forward to seeing you!`;
 
   const pathName = path.join(__dirname, '../../templates/email/simple-reservation-accepted.html');
-  const html = createHTMLToSend(pathName, data);
+  const html = createHTMLToSend(pathName, {
+    ...data,
+    isChristmasReservation,
+  });
 
   await sendEmail({
     to: data.email,
@@ -385,12 +394,21 @@ const sendSimpleReservationCancelledEmail = async (data: SimpleReservationEmailD
 
 // Send notification to admin when new reservation request is received
 const sendSimpleReservationAdminNotification = async (data: SimpleReservationEmailData & { createdAt: string }): Promise<void> => {
-  const subject = `🔔 New Reservation Request - ${data.name}`;
-  const message = `New reservation request from ${data.name} for ${data.reservationDate} (${data.numberOfGuests} guests). Phone: ${data.contactNumber}`;
+  const isChristmasReservation = data.reservationType === 'christmas';
+  const subject = isChristmasReservation
+    ? `🎄 New Christmas Dinner Reservation - ${data.name}`
+    : `🔔 New Reservation Request - ${data.name}`;
+  const message = isChristmasReservation
+    ? `New CHRISTMAS DINNER reservation from ${data.name} for ${data.reservationDate} at ${data.reservationTime} (${data.numberOfGuests} guests). Phone: ${data.contactNumber}`
+    : `New reservation request from ${data.name} for ${data.reservationDate} (${data.numberOfGuests} guests). Phone: ${data.contactNumber}`;
   const adminUrl = `${EMAIL_CONFIG.ADMIN_URL || 'http://localhost:5173'}/simple-reservations/${data.reservationId}`;
 
   const pathName = path.join(__dirname, '../../templates/email/simple-reservation-admin-notification.html');
-  const html = createHTMLToSend(pathName, { ...data, adminUrl });
+  const html = createHTMLToSend(pathName, {
+    ...data,
+    adminUrl,
+    isChristmasReservation,
+  });
 
   await sendEmail({
     to: EMAIL_CONFIG.ADMIN_EMAIL,

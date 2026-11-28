@@ -14,6 +14,8 @@ interface CreateReservationPayload {
   contactNumber: string;
   numberOfGuests: number;
   reservationDate: Date;
+  reservationTime: string;
+  reservationType?: 'regular' | 'christmas';
 }
 
 interface UpdateStatusPayload {
@@ -22,6 +24,22 @@ interface UpdateStatusPayload {
   cancellationReason?: string;
   adminNote?: string;
 }
+
+const CHRISTMAS_RESERVATION_DATE_KEYS = new Set([
+  '2026-12-25',
+  '2026-12-26',
+  '2026-12-27',
+  '2026-12-28',
+  '2026-12-29',
+  '2026-12-30',
+]);
+
+const toDateKey = (date: Date): string => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
 
 // Helper to format date for emails
 const formatDateForEmail = (date: Date): string => {
@@ -87,27 +105,36 @@ const create = async (payload: CreateReservationPayload): Promise<ISimpleReserva
     throw createError(400, 'Reservation date cannot be in the past');
   }
 
-  // Check if the day is open
+  const isChristmasReservation = payload.reservationType === 'christmas';
+  const reservationDateKey = toDateKey(reservationDate);
+
+  if (isChristmasReservation && !CHRISTMAS_RESERVATION_DATE_KEYS.has(reservationDateKey)) {
+    throw createError(400, 'Christmas reservations are only available from 25 to 30 December 2026');
+  }
+
+  // Check if the day is open (regular reservations only)
   const settings = await RestaurantSettingsRepository.getOrCreate();
   const availability = resolveDateAvailability(settings, reservationDate);
 
-  if (availability.isClosedByRestaurant) {
-    throw createError(400, availability.closureReason || 'Restaurant is closed on this date');
-  }
+  if (!isChristmasReservation) {
+    if (availability.isClosedByRestaurant) {
+      throw createError(400, availability.closureReason || 'Restaurant is closed on this date');
+    }
 
-  if (availability.isClosedSpecifically) {
-    throw createError(400, 'Restaurant is closed on this specific date');
-  }
+    if (availability.isClosedSpecifically) {
+      throw createError(400, 'Restaurant is closed on this specific date');
+    }
 
-  if (!availability.isOpen) {
-    throw createError(400, `Restaurant is closed on ${availability.dayOfWeek}s`);
-  }
+    if (!availability.isOpen) {
+      throw createError(400, `Restaurant is closed on ${availability.dayOfWeek}s`);
+    }
 
-  // Check if date is within allowed advance days
-  const maxDate = new Date(today);
-  maxDate.setDate(maxDate.getDate() + settings.maxAdvanceDays);
-  if (reservationDate > maxDate) {
-    throw createError(400, `Reservations can only be made up to ${settings.maxAdvanceDays} days in advance`);
+    // Check if date is within allowed advance days
+    const maxDate = new Date(today);
+    maxDate.setDate(maxDate.getDate() + settings.maxAdvanceDays);
+    if (reservationDate > maxDate) {
+      throw createError(400, `Reservations can only be made up to ${settings.maxAdvanceDays} days in advance`);
+    }
   }
 
   // Validate number of guests
@@ -118,7 +145,13 @@ const create = async (payload: CreateReservationPayload): Promise<ISimpleReserva
     throw createError(400, `Maximum ${settings.maxGuestsPerReservation} guests allowed per reservation`);
   }
 
-  const reservation = await SimpleReservationRepository.create({ data: { ...payload, status: 'accepted' } });
+  const reservation = await SimpleReservationRepository.create({
+    data: {
+      ...payload,
+      reservationType: payload.reservationType || 'regular',
+      status: 'accepted',
+    },
+  });
 
   // Send emails (don't block the response)
   const emailData = {
@@ -128,6 +161,7 @@ const create = async (payload: CreateReservationPayload): Promise<ISimpleReserva
     numberOfGuests: reservation.numberOfGuests,
     reservationDate: formatDateForEmail(reservation.reservationDate),
     reservationTime: reservation.reservationTime,
+    reservationType: reservation.reservationType,
     reservationId: String(reservation._id),
     createdAt: formatDateTimeForEmail(reservation.createdAt),
   };
@@ -220,6 +254,7 @@ const updateStatus = async (id: string, payload: UpdateStatusPayload): Promise<I
     numberOfGuests: updated.numberOfGuests,
     reservationDate: formatDateForEmail(updated.reservationDate),
     reservationTime: updated.reservationTime,
+    reservationType: updated.reservationType,
     reservationId: String(updated._id),
   };
 

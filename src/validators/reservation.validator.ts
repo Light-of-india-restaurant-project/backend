@@ -147,6 +147,7 @@ const simpleReservationCreateSchemaCurrent = z.object({
     .max(50, 'Maximum 50 guests allowed'),
   reservationDate: z.string().refine((val) => !isNaN(Date.parse(val)), 'Invalid date format'),
   reservationTime: z.string().refine((val) => VALID_TIME_SLOTS.includes(val as typeof VALID_TIME_SLOTS[number]), 'Invalid time slot'),
+  reservationType: z.enum(['regular', 'christmas']).optional(),
   website: z.string().optional(),
   guardToken: z.string().optional(),
   guardStartedAt: z.number().optional(),
@@ -167,6 +168,7 @@ const simpleReservationCreateSchemaLegacy = z.object({
     .max(50, 'Maximum 50 guests allowed'),
   date: z.string().refine((val) => !isNaN(Date.parse(val)), 'Invalid date format'),
   time: z.string().refine((val) => VALID_TIME_SLOTS.includes(val as typeof VALID_TIME_SLOTS[number]), 'Invalid time slot'),
+  reservationType: z.enum(['regular', 'christmas']).optional(),
   website: z.string().optional(),
   guardToken: z.string().optional(),
   formGuardToken: z.string().optional(),
@@ -184,6 +186,7 @@ const simpleReservationCreateSchema = z
     numberOfGuests: 'numberOfGuests' in value ? value.numberOfGuests : value.guests,
     reservationDate: 'reservationDate' in value ? value.reservationDate : value.date,
     reservationTime: 'reservationTime' in value ? value.reservationTime : value.time,
+    reservationType: value.reservationType || 'regular',
     website: value.website,
     guardToken:
       ('guardToken' in value && value.guardToken) ||
