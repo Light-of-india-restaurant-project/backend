@@ -4,9 +4,10 @@ import { EventReservationService } from '../../services/reservation/event-reserv
 import type { NextFunction, Request, Response } from 'express';
 import type { EventReservationStatus } from '../../models/reservation/event-reservation.model';
 
-const getOpenDates = async (_req: Request, res: Response, next: NextFunction): Promise<void> => {
+const getOpenDates = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
-    const dates = await EventReservationService.getOpenDates();
+    const eventKey = req.query.eventKey === 'secondary' ? 'secondary' : 'primary';
+    const dates = await EventReservationService.getOpenDates(eventKey);
     res.status(200).json({
       message: DynamicMessages.fetched('Event open dates'),
       success: true,

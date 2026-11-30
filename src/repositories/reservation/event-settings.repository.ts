@@ -68,6 +68,21 @@ const getOrCreate = async ({ options }: { options?: RepositoryOptions } = {}): P
     settings = created[0];
   }
 
+  if (settings.secondaryEventDay === undefined) {
+    // Second event used to share the primary date rules; copy them once so existing availability is preserved.
+    const backfilled = await EventSettingsModel.findOneAndUpdate(
+      { _id: settings._id, secondaryEventDay: { $exists: false } },
+      {
+        secondaryEventDay: settings.eventDay,
+        secondarySkippedDates: settings.skippedDates,
+        secondaryOpenDates: settings.openDates,
+        secondaryRestaurantClosedDates: settings.restaurantClosedDates,
+      },
+      { new: true, session: options?.session },
+    );
+    settings = backfilled || (await get({ options })) || settings;
+  }
+
   return settings;
 };
 

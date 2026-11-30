@@ -46,6 +46,10 @@ export interface IEventSettings extends Document {
   skippedDates: Date[];
   openDates: Date[];
   restaurantClosedDates: IRestaurantClosedDate[];
+  secondaryEventDay?: DayOfWeek | 'none';
+  secondarySkippedDates?: Date[];
+  secondaryOpenDates?: Date[];
+  secondaryRestaurantClosedDates?: IRestaurantClosedDate[];
   isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -128,6 +132,14 @@ const eventSettingsSchema = new Schema<IEventSettings>(
     skippedDates: { type: [Date], default: [] },
     openDates: { type: [Date], default: [] },
     restaurantClosedDates: { type: [restaurantClosedDateSchema], default: [] },
+    // No defaults: undefined means "not yet split from primary" and triggers a one-time backfill.
+    secondaryEventDay: {
+      type: String,
+      enum: ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'none'],
+    },
+    secondarySkippedDates: { type: [Date], default: undefined },
+    secondaryOpenDates: { type: [Date], default: undefined },
+    secondaryRestaurantClosedDates: { type: [restaurantClosedDateSchema], default: undefined },
     isActive: { type: Boolean, required: true, default: true },
   },
   { timestamps: true },

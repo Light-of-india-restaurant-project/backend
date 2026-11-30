@@ -52,6 +52,17 @@ const settingsUpdateSchema = z.object({
       }),
     )
     .optional(),
+  secondaryEventDay: dayOfWeekEnum.or(z.literal('none')).optional(),
+  secondarySkippedDates: z.array(z.string().or(z.date())).optional(),
+  secondaryOpenDates: z.array(z.string().or(z.date())).optional(),
+  secondaryRestaurantClosedDates: z
+    .array(
+      z.object({
+        date: z.string().or(z.date()),
+        reason: z.string().trim().min(1).max(300),
+      }),
+    )
+    .optional(),
   isActive: z.boolean().optional(),
 });
 

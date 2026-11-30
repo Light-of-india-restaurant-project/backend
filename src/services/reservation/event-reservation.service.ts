@@ -6,7 +6,7 @@ import { EventSettingsRepository } from '../../repositories/reservation/event-se
 import createError from '../../utils/http.error';
 import EmailService from '../email/email.service';
 import logger from '../../utils/logger';
-import { EventSettingsService } from './event-settings.service';
+import { EventSettingsService, getEventDateRules } from './event-settings.service';
 import { getDayOfWeek, toDateKey } from './date-availability.util';
 
 import type { EventReservationStatus, IEventReservation } from '../../models/reservation/event-reservation.model';
@@ -105,7 +105,10 @@ const parsePaymentMetadata = (metadata: unknown): EventPaymentMetadata | null =>
   };
 };
 
-const validateEventDateAvailability = async (reservationDateInput: string): Promise<void> => {
+const validateEventDateAvailability = async (
+  reservationDateInput: string,
+  eventKey: 'primary' | 'secondary',
+): Promise<void> => {
   const reservationDate = new Date(reservationDateInput);
   if (Number.isNaN(reservationDate.getTime())) {
     throw createError(400, 'Invalid reservation date');
@@ -131,12 +134,13 @@ const validateEventDateAvailability = async (reservationDateInput: string): Prom
   }
 
   const reservationDateKey = toDateKey(reservationDate);
-  const openDateSet = new Set(settings.openDates.map((date) => toDateKey(date)));
-  const skippedDateSet = new Set(settings.skippedDates.map((date) => toDateKey(date)));
-  const restaurantClosedMap = new Map(settings.restaurantClosedDates.map((item) => [toDateKey(item.date), item.reason]));
+  const rules = getEventDateRules(settings, eventKey);
+  const openDateSet = new Set(rules.openDates.map((date) => toDateKey(date)));
+  const skippedDateSet = new Set(rules.skippedDates.map((date) => toDateKey(date)));
+  const restaurantClosedMap = new Map(rules.restaurantClosedDates.map((item) => [toDateKey(item.date), item.reason]));
 
   const dayOfWeek = getDayOfWeek(reservationDate);
-  const isWeeklyDate = dayOfWeek === settings.eventDay;
+  const isWeeklyDate = dayOfWeek === rules.eventDay;
   const isOpenOverride = openDateSet.has(reservationDateKey);
 
   if (!isWeeklyDate && !isOpenOverride) {
@@ -159,7 +163,8 @@ const initiatePayment = async ({
   payload: InitiateEventPaymentPayload;
 }): Promise<{ paymentUrl: string; paymentId: string }> => {
   const settings = await EventSettingsRepository.getOrCreate();
-  await validateEventDateAvailability(payload.reservationDate);
+  const selectedEventKey = payload.selectedEventKey === 'secondary' ? 'secondary' : 'primary';
+  await validateEventDateAvailability(payload.reservationDate, selectedEventKey);
 
   if (payload.numberOfGuests < settings.minGuestsPerReservation) {
     throw createError(400, `Minimum ${settings.minGuestsPerReservation} guest(s) required`);
@@ -168,7 +173,6 @@ const initiatePayment = async ({
     throw createError(400, `Maximum ${settings.maxGuestsPerReservation} guests allowed per reservation`);
   }
 
-  const selectedEventKey = payload.selectedEventKey === 'secondary' ? 'secondary' : 'primary';
   const eventTitle =
     selectedEventKey === 'secondary'
       ? settings.secondaryTitleEn || settings.titleEn
@@ -235,7 +239,7 @@ const createReservationFromPaidPayment = async (paymentId: string): Promise<IEve
     return null;
   }
 
-  await validateEventDateAvailability(metadata.reservationDate);
+  await validateEventDateAvailability(metadata.reservationDate, metadata.selectedEventKey);
 
   const settings = await EventSettingsRepository.getOrCreate();
   if (metadata.numberOfGuests < settings.minGuestsPerReservation || metadata.numberOfGuests > settings.maxGuestsPerReservation) {

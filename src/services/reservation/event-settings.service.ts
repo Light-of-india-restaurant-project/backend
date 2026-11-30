@@ -39,12 +39,44 @@ const get = async (): Promise<IEventSettings> => {
   return EventSettingsRepository.getOrCreate();
 };
 
+export type EventKey = 'primary' | 'secondary';
+
+export const getEventDateRules = (settings: IEventSettings, eventKey: EventKey) => {
+  if (eventKey === 'secondary') {
+    return {
+      eventDay: settings.secondaryEventDay ?? settings.eventDay,
+      skippedDates: settings.secondarySkippedDates ?? settings.skippedDates,
+      openDates: settings.secondaryOpenDates ?? settings.openDates,
+      restaurantClosedDates: settings.secondaryRestaurantClosedDates ?? settings.restaurantClosedDates,
+    };
+  }
+
+  return {
+    eventDay: settings.eventDay,
+    skippedDates: settings.skippedDates,
+    openDates: settings.openDates,
+    restaurantClosedDates: settings.restaurantClosedDates,
+  };
+};
+
 const update = async ({ payload }: { payload: Partial<IEventSettings> }): Promise<IEventSettings> => {
   const normalizedSkippedDates = normalizeDateArray(payload.skippedDates as unknown as Array<Date | string> | undefined);
   const normalizedOpenDates = normalizeDateArray(payload.openDates as unknown as Array<Date | string> | undefined);
   const normalizedRestaurantClosedDates = normalizeRestaurantClosedDates(
     payload.restaurantClosedDates as unknown as Array<{ date: Date | string; reason: string }> | undefined,
   );
+  const normalizedSecondarySkippedDates = normalizeDateArray(
+    payload.secondarySkippedDates as unknown as Array<Date | string> | undefined,
+  );
+  const normalizedSecondaryOpenDates = normalizeDateArray(
+    payload.secondaryOpenDates as unknown as Array<Date | string> | undefined,
+  );
+  const normalizedSecondaryRestaurantClosedDates = normalizeRestaurantClosedDates(
+    payload.secondaryRestaurantClosedDates as unknown as Array<{ date: Date | string; reason: string }> | undefined,
+  );
+
+  // Ensure the one-time secondary backfill has run before a partial update lands.
+  await EventSettingsRepository.getOrCreate();
 
   const nextPayload: Partial<IEventSettings> = {
     ...payload,
@@ -62,6 +94,18 @@ const update = async ({ payload }: { payload: Partial<IEventSettings> }): Promis
     nextPayload.restaurantClosedDates = normalizedRestaurantClosedDates;
   }
 
+  if (normalizedSecondarySkippedDates !== undefined) {
+    nextPayload.secondarySkippedDates = normalizedSecondarySkippedDates;
+  }
+
+  if (normalizedSecondaryOpenDates !== undefined) {
+    nextPayload.secondaryOpenDates = normalizedSecondaryOpenDates;
+  }
+
+  if (normalizedSecondaryRestaurantClosedDates !== undefined) {
+    nextPayload.secondaryRestaurantClosedDates = normalizedSecondaryRestaurantClosedDates;
+  }
+
   const updated = await EventSettingsRepository.update({ data: nextPayload });
   if (!updated) {
     return EventSettingsRepository.getOrCreate();
@@ -70,7 +114,9 @@ const update = async ({ payload }: { payload: Partial<IEventSettings> }): Promis
   return updated;
 };
 
-const getOpenDates = async (): Promise<
+const getOpenDates = async (
+  eventKey: EventKey = 'primary',
+): Promise<
   Array<{
     date: Date;
     dayName: string;
@@ -79,12 +125,13 @@ const getOpenDates = async (): Promise<
   }>
 > => {
   const settings = await EventSettingsRepository.getOrCreate();
+  const rules = getEventDateRules(settings, eventKey);
 
-  const skippedDateSet = new Set(settings.skippedDates.map((date) => normalizeDateKey(date)));
-  const openDateSet = new Set(settings.openDates.map((date) => normalizeDateKey(date)));
+  const skippedDateSet = new Set(rules.skippedDates.map((date) => normalizeDateKey(date)));
+  const openDateSet = new Set(rules.openDates.map((date) => normalizeDateKey(date)));
   const restaurantClosedMap = new Map<string, string>();
 
-  for (const item of settings.restaurantClosedDates) {
+  for (const item of rules.restaurantClosedDates) {
     restaurantClosedMap.set(normalizeDateKey(item.date), item.reason);
   }
 
@@ -104,7 +151,7 @@ const getOpenDates = async (): Promise<
 
     const dateKey = normalizeDateKey(date);
     const dayName = getDayOfWeek(date);
-    const isWeeklyEventDay = dayName === settings.eventDay;
+    const isWeeklyEventDay = dayName === rules.eventDay;
     const isOpenOverride = openDateSet.has(dateKey);
 
     if (!isWeeklyEventDay && !isOpenOverride) {
