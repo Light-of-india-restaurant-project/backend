@@ -34,6 +34,8 @@ const CHRISTMAS_RESERVATION_DATE_KEYS = new Set([
   '2026-12-30',
 ]);
 
+const CHRISTMAS_FULLY_RESERVED_DATE_KEYS = new Set(['2026-12-25']);
+
 const toDateKey = (date: Date): string => {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -110,6 +112,10 @@ const create = async (payload: CreateReservationPayload): Promise<ISimpleReserva
 
   if (isChristmasReservation && !CHRISTMAS_RESERVATION_DATE_KEYS.has(reservationDateKey)) {
     throw createError(400, 'Christmas reservations are only available from 25 to 30 December 2026');
+  }
+
+  if (isChristmasReservation && CHRISTMAS_FULLY_RESERVED_DATE_KEYS.has(reservationDateKey)) {
+    throw createError(400, 'This date is fully reserved');
   }
 
   // Check if the day is open (regular reservations only)
